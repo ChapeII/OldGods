@@ -1,0 +1,8 @@
+[
+  {"username": "zeus", "password": "olympus123", "role": "Oracle"},
+  {"username": "Jaz", "password": "1234", "role": "Mortal"},
+  {"username": "Zeus", "password": "123", "role": "Oracle"},
+  {"username": "Hades", "password": "12345", "role": "Oracle"},
+  {"username": "zeus1", "password": "123", "role": "Oracle"},
+  {"username": "zeus12", "password": "123b", "role": "Oracle"}
+]

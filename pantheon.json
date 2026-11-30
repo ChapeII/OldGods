@@ -1,0 +1,19 @@
+{
+  "beings": [
+    {"id":"builtin-ouranos","type":"Titan","name":"Ouranos","domain":"The Sky","parentId":null,"imprisoned":true},
+    {"id":"builtin-kronos","type":"Titan","name":"Kronos","domain":"Time & Harvest","parentId":"builtin-ouranos","imprisoned":true},
+    {"id":"builtin-zeus","type":"Olympian","name":"Zeus","domain":"Sky & Thunder","parentId":"builtin-kronos","sacredSymbol":"Master Bolt"},
+    {"id":"builtin-poseidon","type":"Olympian","name":"Poseidon","domain":"The Sea","parentId":"builtin-kronos","sacredSymbol":"Trident"},
+    {"id":"builtin-athena","type":"Olympian","name":"Athena","domain":"Wisdom & War","parentId":"builtin-zeus","sacredSymbol":"Aegis Shield"},
+    {"id":"builtin-heracles","type":"Demigod","name":"Heracles","domain":"Divine Strength","parentId":"builtin-zeus","mortalParentName":"Alcmene"},
+    {"id":"dfa0def9-df6e-43ce-b304-8b18bec4329d","type":"Olympian","name":"Hades","domain":"Underworld","parentId":"builtin-kronos","sacredSymbol":"Dark Aura"}
+  ],
+  "deletions": [
+    {"name":"Persues","type":"Olympian","deletedBy":"Zeus","relationship":"child of Zeus (Olympian)","deletedAt":"2026-11-29T04:28:33.498440400Z"}
+  ],
+  "prayers": [
+    {"username":"Jaz","accountRole":"Mortal","deity":"Hades","prayer":"Unleash the Kraken!","response":"* Hades, guardian of Underworld, hears Jaz's prayer: \"Unleash the Kraken!\". May the Dark Aura guide you.","createdAt":"2026-11-29T05:17:22.102605600Z","answered":true,"answeredBy":"Zeus","answeredAt":"2026-11-29T05:18:14.724613900Z","declined":false,"declinedBy":null,"declinedAt":null},
+    {"username":"Jaz","accountRole":"Mortal","deity":"Zeus","prayer":"Grant me Might","response":"* Zeus, guardian of Sky & Thunder, hears Jaz's prayer: \"Grant me Might\". May the Master Bolt guide you.","createdAt":"2026-11-29T05:17:42.661899500Z","answered":true,"answeredBy":"Zeus","answeredAt":"2026-11-29T05:28:40.772249700Z","declined":false,"declinedBy":null,"declinedAt":null},
+    {"username":"Jaz","accountRole":"Mortal","deity":"Athena","prayer":"love love","response":"* Athena, guardian of Wisdom & War, hears Jaz's prayer: \"love love\". May the Aegis Shield guide you.","createdAt":"2026-11-29T05:27:53.235084800Z","answered":false,"answeredBy":null,"answeredAt":null,"declined":false,"declinedBy":null,"declinedAt":null}
+  ]
+}
