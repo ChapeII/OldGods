@@ -18,9 +18,7 @@ public abstract class MythologicalBeing {
     private MythologicalBeing parent;
     private List<MythologicalBeing> children;
 
-    // 4. STATIC METHODS AND FIELDS: Belongs to the MythologicalBeing class itself
-    // rather than any single instance, tracking and retrieving the total pantheon
-    // count across all created objects.
+    // 4. STATIC METHODS AND FIELDS: Shared by every MythologicalBeing instance.
     private static int totalBeingsCount = 0;
 
     // 5. CONSTRUCTORS: Initializes new objects upon creation using overloaded

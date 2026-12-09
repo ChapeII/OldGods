@@ -4,7 +4,7 @@
  */
 package greekmythology;
 
-// Defines blessing and symbol data that can be displayed by either the GUI or CLI.
+// 1. Defines blessing and symbol data that can be displayed by either the GUI or CLI.
 public interface Worshipable {
     String grantBlessing(String worshipperName, String prayer);
     String getSacredSymbol();

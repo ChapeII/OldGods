@@ -15,17 +15,30 @@ import java.util.Map;
 
 public class OlympusGUI extends JFrame {
     private User currentUser;
+    private AuthManager authManager;
     private List<MythologicalBeing> pantheon;
     private PantheonStore pantheonStore;
     private Titan rootOuranos;
     private Olympian zeus;
     private JTextArea displayArea;
+    private JScrollPane displayScrollPane;
+    private boolean darkOutputMode;
 
-    public OlympusGUI(User user) {
-        this.currentUser = user;
+    public OlympusGUI(User user, AuthManager authManager) {
+        if (user == null || authManager == null) {
+            throw new IllegalArgumentException("An authenticated user and authentication manager are required.");
+        }
+        User authenticatedUser = authManager.login(user.getUsername(), user.getPassword());
+        if (authenticatedUser == null) {
+            throw new SecurityException("The user session is not authenticated.");
+        }
+        this.currentUser = authenticatedUser;
+        this.authManager = authManager;
         initPantheonData();
 
-        setTitle("Greek Mythology Family Tree - Logged in as: " + user.getUsername() + " (" + user.getRole() + ")");
+        AppIcons.applyTo(this);
+        setTitle("Greek Mythology Family Tree - Logged in as: "
+                + currentUser.getUsername() + " (" + currentUser.getRole() + ")");
         setSize(750, 500);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -42,34 +55,50 @@ public class OlympusGUI extends JFrame {
         displayArea.setEditable(false);
         displayArea.setFont(new Font("Monospaced", Font.PLAIN, 14));
         displayArea.setMargin(new Insets(10, 10, 10, 10));
-        add(new JScrollPane(displayArea), BorderLayout.CENTER);
+        displayArea.setBackground(Color.WHITE);
+        displayArea.setForeground(Color.BLACK);
+        displayArea.setCaretColor(Color.BLACK);
+        displayScrollPane = new JScrollPane(displayArea);
+        displayScrollPane.getViewport().setBackground(Color.WHITE);
+        add(displayScrollPane, BorderLayout.CENTER);
 
         // Left Control Panel
-        JPanel controlPanel = new JPanel(new GridLayout(11, 1, 8, 8));
+        boolean oracleAccount = isOracle();
+        JPanel controlPanel = new JPanel(new GridLayout(oracleAccount ? 12 : 9, 1, 8, 8));
         controlPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 5));
 
         JButton btnTree = new JButton("1. View Family Tree");
         JButton btnAddBeing = new JButton("2. Add God / Demigod (Oracle)");
         JButton btnEditDemigod = new JButton("3. Edit Demigod (Oracle)");
         JButton btnDeleteBeing = new JButton("4. Delete God / Demigod (Oracle)");
-        JButton btnDeletionHistory = new JButton("5. View Deletion History");
-        JButton btnPowers = new JButton("6. Unleash Powers (Polymorphism)");
-        JButton btnSmite = new JButton("7. Zeus Smite (Overloading)");
-        JButton btnBlessing = new JButton("8. Pray at Shrine (Interface)");
-        JButton btnPrayerLog = new JButton(isOracle() ? "9. Review Prayer Log" : "9. Prayer Log");
-        JButton btnCensus = new JButton("10. Pantheon Census (Static)");
+        JButton btnCreateOracle = new JButton("5. Create Oracle Account");
+        JButton btnDeletionHistory = new JButton((oracleAccount ? "6" : "2")
+                + ". View Deletion History (Clear: Oracle Only)");
+        JButton btnPowers = new JButton((oracleAccount ? "8" : "3") + ". Unleash Powers (Polymorphism)");
+        JButton btnSmite = new JButton((oracleAccount ? "9" : "4") + ". Zeus Smite (Overloading)");
+        JButton btnBlessing = new JButton((oracleAccount ? "10" : "5") + ". Pray at Shrine (Interface)");
+        JButton btnPrayerLog = new JButton((oracleAccount ? "11. Review Prayer Log" : "6. Prayer Log"));
+        JButton btnCensus = new JButton((oracleAccount ? "12" : "7") + ". Pantheon Census (Static)");
         JButton btnLogout = new JButton("Logout");
 
         controlPanel.add(btnTree);
-        controlPanel.add(btnAddBeing);
-        controlPanel.add(btnEditDemigod);
-        controlPanel.add(btnDeleteBeing);
+        if (oracleAccount) {
+            controlPanel.add(btnAddBeing);
+            controlPanel.add(btnEditDemigod);
+            controlPanel.add(btnDeleteBeing);
+            controlPanel.add(btnCreateOracle);
+        }
         controlPanel.add(btnDeletionHistory);
         controlPanel.add(btnPowers);
         controlPanel.add(btnSmite);
         controlPanel.add(btnBlessing);
         controlPanel.add(btnPrayerLog);
         controlPanel.add(btnCensus);
+        if (!oracleAccount) {
+            JButton btnToggleOutputColors = new JButton("8. Toggle Output Colors");
+            btnToggleOutputColors.addActionListener(e -> toggleOutputColors());
+            controlPanel.add(btnToggleOutputColors);
+        }
         controlPanel.add(btnLogout);
 
         add(controlPanel, BorderLayout.WEST);
@@ -103,6 +132,8 @@ public class OlympusGUI extends JFrame {
             }
             deleteBeing();
         });
+
+        btnCreateOracle.addActionListener(e -> createOracleAccount());
 
         btnDeletionHistory.addActionListener(e -> showDeletionHistory());
 
@@ -146,16 +177,60 @@ public class OlympusGUI extends JFrame {
         btnPrayerLog.addActionListener(e -> showPrayerLog());
 
         btnCensus.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this,
-                "Total Mythological Beings in Pantheon: " + MythologicalBeing.getTotalBeingsCount(),
-                "Static Field & Method Demo",
-                JOptionPane.INFORMATION_MESSAGE);
+            int activePantheonSize = pantheon.size();
+            int staticObjectCount = MythologicalBeing.getTotalBeingsCount();
+            displayArea.setText(
+                    "Active beings in this pantheon: " + activePantheonSize
+                    + "\nClass-wide static count: " + staticObjectCount);
         });
 
         btnLogout.addActionListener(e -> {
             dispose();
             new LoginFrame().setVisible(true);
         });
+    }
+
+    private void createOracleAccount() {
+        if (!isOracle()) {
+            JOptionPane.showMessageDialog(this, "Only Oracle accounts can create Oracle accounts.",
+                    "Restricted", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        JPasswordField confirmationField = new JPasswordField();
+        JPanel panel = new JPanel(new GridLayout(3, 2, 8, 8));
+        panel.add(new JLabel("New Oracle username:"));
+        panel.add(usernameField);
+        panel.add(new JLabel("New Oracle password:"));
+        panel.add(passwordField);
+        panel.add(new JLabel("Confirm your Oracle password:"));
+        panel.add(confirmationField);
+
+        int result = JOptionPane.showConfirmDialog(this, panel, "Create Oracle Account",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            boolean created = authManager.registerOracle(currentUser.getUsername(),
+                    new String(confirmationField.getPassword()), usernameField.getText(),
+                    new String(passwordField.getPassword()));
+            if (created) {
+                JOptionPane.showMessageDialog(this, "Oracle account created successfully.");
+            } else {
+                JOptionPane.showMessageDialog(this, "Username already exists or account details are invalid.",
+                        "Unable to Create Account", JOptionPane.WARNING_MESSAGE);
+            }
+        } catch (SecurityException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Authorization Failed",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Unable to Save Account",
+                    JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void initPantheonData() {
@@ -177,7 +252,50 @@ public class OlympusGUI extends JFrame {
         displayArea.setText("=== GENERATIONAL FAMILY TREE ===\n\n" + rootOuranos.getFamilyTreeText(""));
     }
 
+    private void toggleOutputColors() {
+        if (isOracle()) {
+            JOptionPane.showMessageDialog(this, "This display option is only available to Mortal accounts.",
+                    "Restricted", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        darkOutputMode = !darkOutputMode;
+        Color background = darkOutputMode ? Color.BLACK : Color.WHITE;
+        Color foreground = darkOutputMode ? Color.WHITE : Color.BLACK;
+        displayArea.setBackground(background);
+        displayArea.setForeground(foreground);
+        displayArea.setCaretColor(foreground);
+        displayScrollPane.getViewport().setBackground(background);
+    }
+
     private void showDeletionHistory() {
+        String historyText = buildDeletionHistoryText();
+        displayArea.setText(historyText);
+
+        JTextArea historyArea = new JTextArea(historyText, 18, 60);
+        historyArea.setEditable(false);
+        historyArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
+
+        JDialog dialog = new JDialog(this, "Deletion History", true);
+        dialog.setLayout(new BorderLayout(8, 8));
+        dialog.add(new JScrollPane(historyArea), BorderLayout.CENTER);
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        if (isOracle()) {
+            JButton clearButton = new JButton("Clear Deletion History");
+            clearButton.addActionListener(e -> clearDeletionHistory(historyArea));
+            buttons.add(clearButton);
+        }
+        JButton closeButton = new JButton("Close");
+        closeButton.addActionListener(e -> dialog.dispose());
+        buttons.add(closeButton);
+        dialog.add(buttons, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    private String buildDeletionHistoryText() {
         Map<String, List<PantheonStore.DeletionRecord>> historyByAccount
                 = pantheonStore.getDeletionHistoryByAccount();
         StringBuilder text = new StringBuilder("=== DELETION HISTORY BY ACCOUNT ===\n\n");
@@ -196,7 +314,38 @@ public class OlympusGUI extends JFrame {
                 text.append('\n');
             }
         }
-        displayArea.setText(text.toString());
+        return text.toString();
+    }
+
+    private void clearDeletionHistory(JTextArea historyArea) {
+        if (!isOracle()) {
+            JOptionPane.showMessageDialog(this, "Only Oracle accounts can clear deletion history.",
+                    "Restricted", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirmation = JOptionPane.showConfirmDialog(this,
+                "Permanently clear deletion history? Pantheon beings and prayer logs will remain.",
+                "Clear Deletion History", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (confirmation != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            pantheonStore.clearDeletionHistory(pantheon, currentUser);
+            String historyText = buildDeletionHistoryText();
+            displayArea.setText(historyText);
+            if (historyArea != null) {
+                historyArea.setText(historyText);
+            }
+            JOptionPane.showMessageDialog(this, "Deletion history cleared.");
+        } catch (SecurityException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Authorization Failed",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Unable to Clear History",
+                    JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void openPrayerDialog() {

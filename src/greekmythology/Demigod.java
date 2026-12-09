@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package greekmythology;
-//subclass 3
+//subclass 3 Declarations
 public class Demigod extends MythologicalBeing implements Worshipable {
     private String mortalParentName;
 

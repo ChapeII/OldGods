@@ -17,13 +17,29 @@ public class GreekMythologyDemo {
         // Phase 1: JSON Authentication Gate
         while (currentUser == null) {
             System.out.println("\n=== OLYMPUS GATEKEEPER (JSON AUTH) ===");
-            System.out.println("1. Login");
-            System.out.println("2. Register New Account");
+            boolean initialSetupRequired = auth.isInitialOracleSetupRequired();
+            if (initialSetupRequired) {
+                System.out.println("1. Set Up First Oracle Account");
+            } else {
+                System.out.println("1. Login");
+                System.out.println("2. Register New Mortal Account");
+            }
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
             String authChoice = scanner.nextLine();
 
-            if (authChoice.equals("1")) {
+            if (initialSetupRequired && authChoice.equals("1")) {
+                System.out.print("First Oracle username: ");
+                String username = scanner.nextLine();
+                System.out.print("First Oracle password: ");
+                String password = scanner.nextLine();
+
+                if (auth.setupInitialOracle(username, password)) {
+                    System.out.println("Initial Oracle account created. Please log in.");
+                } else {
+                    System.out.println("Account details are invalid.");
+                }
+            } else if (!initialSetupRequired && authChoice.equals("1")) {
                 System.out.print("Username: ");
                 String user = scanner.nextLine();
                 System.out.print("Password: ");
@@ -35,18 +51,16 @@ public class GreekMythologyDemo {
                 } else {
                     System.out.println("Invalid credentials. Try again.");
                 }
-            } else if (authChoice.equals("2")) {
+            } else if (!initialSetupRequired && authChoice.equals("2")) {
                 System.out.print("New Username: ");
                 String newUser = scanner.nextLine();
                 System.out.print("New Password: ");
                 String newPass = scanner.nextLine();
-                System.out.print("Role (Oracle / Mortal): ");
-                String role = scanner.nextLine();
 
-                if (auth.register(newUser, newPass, role)) {
-                    System.out.println("Registered successfully! Saved to users.json.");
+                if (auth.registerMortal(newUser, newPass)) {
+                    System.out.println("Registered successfully as Mortal! Saved to users.json.");
                 } else {
-                    System.out.println("Username already exists.");
+                    System.out.println("Username already exists or account details are invalid.");
                 }
             } else if (authChoice.equals("0")) {
                 System.out.println("Goodbye!");
