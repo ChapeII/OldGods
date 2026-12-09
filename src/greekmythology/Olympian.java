@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package greekmythology;
-//subclass 2
+//subclass 2 Declarations where Olympian as parent class or superclass, Demigod as child class while Worshipable is the interface that Demigod implements 
 public class Olympian extends MythologicalBeing implements Worshipable {
     private String sacredSymbol;
 

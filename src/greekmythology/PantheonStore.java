@@ -76,6 +76,19 @@ public class PantheonStore {
         return historyByAccount;
     }
 
+    public void clearDeletionHistory(List<MythologicalBeing> beings, User requester) {
+        if (requester == null || !"Oracle".equalsIgnoreCase(requester.getRole())) {
+            throw new SecurityException("Only an Oracle account can clear deletion history.");
+        }
+        if (beings == null) {
+            throw new IllegalArgumentException("The pantheon is required to save deletion history.");
+        }
+
+        List<DeletionRecord> clearedHistory = new ArrayList<>();
+        writeDocument(beings, clearedHistory, prayerLogs);
+        deletionHistory = clearedHistory;
+    }
+
     public void recordPrayer(List<MythologicalBeing> beings, User account,
             MythologicalBeing deity, String prayer, String response) {
         if (account == null || deity == null || !(deity instanceof Worshipable)
@@ -585,7 +598,7 @@ public class PantheonStore {
             return getSummary() + " - deleted by " + deletedBy;
         }
     }
-
+//HELPER - TO ENSURE LINK,ARRAYS,HASHMAP ARE RELEVANT BY IN WHICH AN ORACLE CAN ONLY GRANT PRAYERS TO A MORTAL AND HAVE AN IO |INPUT OUTPUT CALLED STRINGS
     public static final class PrayerRecord {
         private final String id;
         private final String username;

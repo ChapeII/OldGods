@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,12 +27,36 @@ public class AuthManager {
         }
         this.filePath = filePath;
         loadFromJson();
-        if (users.isEmpty()) {
-            register("zeus", "olympus123", "Oracle");
-        }
     }
 
-    public boolean register(String username, String password, String role) {
+    public boolean isInitialOracleSetupRequired() {
+        return countOracleAccounts() == 0;
+    }
+
+    public boolean setupInitialOracle(String username, String password) {
+        if (!isInitialOracleSetupRequired()) {
+            throw new SecurityException("Initial Oracle setup is only available when no Oracle account exists.");
+        }
+        return registerWithRole(username, password, User.ROLE_ORACLE);
+    }
+
+    public boolean registerMortal(String username, String password) {
+        if (isInitialOracleSetupRequired()) {
+            throw new IllegalStateException("Set up the first Oracle account before Mortal registration.");
+        }
+        return registerWithRole(username, password, User.ROLE_MORTAL);
+    }
+
+    public boolean registerOracle(String oracleUsername, String oraclePassword,
+            String username, String password) {
+        User oracle = requireAuthenticatedUser(oracleUsername, oraclePassword);
+        if (!User.ROLE_ORACLE.equals(oracle.getRole())) {
+            throw new SecurityException("Valid Oracle credentials are required to create an Oracle account.");
+        }
+        return registerWithRole(username, password, User.ROLE_ORACLE);
+    }
+
+    private boolean registerWithRole(String username, String password, String role) {
         String normalizedUsername = normalize(username);
         if (normalizedUsername == null || !isValid(password) || !isValid(role)
                 || users.containsKey(normalizedUsername)) {
@@ -64,12 +87,18 @@ public class AuthManager {
         return result;
     }
 
-    public boolean updateUser(String username, String newUsername, String newPassword, String newRole) {
+    public boolean updateUser(String requesterUsername, String requesterPassword,
+            String username, String newUsername, String newPassword) {
+        User requester = requireAuthenticatedUser(requesterUsername, requesterPassword);
+        String normalizedRequester = normalize(requesterUsername);
         String normalizedUsername = normalize(username);
         String normalizedNewUsername = normalize(newUsername);
         User existing = normalizedUsername == null ? null : users.get(normalizedUsername);
+        if (!User.ROLE_ORACLE.equals(requester.getRole())
+                && !normalizedRequester.equals(normalizedUsername)) {
+            throw new SecurityException("You can only update your own account.");
+        }
         if (existing == null || normalizedNewUsername == null || !isValid(newPassword)
-                || !isValid(newRole)
                 || (!normalizedUsername.equals(normalizedNewUsername)
                 && users.containsKey(normalizedNewUsername))) {
             return false;
@@ -78,15 +107,27 @@ public class AuthManager {
         users.remove(normalizedUsername);
         existing.setUsername(normalizedNewUsername);
         existing.setPassword(newPassword);
-        existing.setRole(newRole);
         users.put(normalizedNewUsername, existing);
         saveToJson();
         return true;
     }
 
-    public boolean deleteUser(String username) {
+    public boolean deleteUser(String requesterUsername, String requesterPassword, String username) {
+        User requester = requireAuthenticatedUser(requesterUsername, requesterPassword);
+        String normalizedRequester = normalize(requesterUsername);
         String normalizedUsername = normalize(username);
-        if (normalizedUsername == null || users.remove(normalizedUsername) == null) {
+        User target = normalizedUsername == null ? null : users.get(normalizedUsername);
+        if (!User.ROLE_ORACLE.equals(requester.getRole())
+                && !normalizedRequester.equals(normalizedUsername)) {
+            throw new SecurityException("You can only delete your own account.");
+        }
+        if (target == null) {
+            return false;
+        }
+        if (User.ROLE_ORACLE.equals(target.getRole()) && countOracleAccounts() == 1) {
+            throw new IllegalStateException("The last Oracle account cannot be deleted.");
+        }
+        if (users.remove(normalizedUsername) == null) {
             return false;
         }
         saveToJson();
@@ -158,6 +199,25 @@ public class AuthManager {
             throw new IllegalArgumentException("User data contains an incomplete account.");
         }
         users.put(username, new User(username, password, role));
+    }
+
+    private User requireAuthenticatedUser(String username, String password) {
+        String normalizedUsername = normalize(username);
+        User user = normalizedUsername == null ? null : users.get(normalizedUsername);
+        if (user == null || password == null || !user.getPassword().equals(password)) {
+            throw new SecurityException("Valid account credentials are required.");
+        }
+        return user;
+    }
+
+    private int countOracleAccounts() {
+        int count = 0;
+        for (User user : users.values()) {
+            if (User.ROLE_ORACLE.equals(user.getRole())) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static User copyUser(User user) {

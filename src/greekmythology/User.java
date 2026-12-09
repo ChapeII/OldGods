@@ -5,14 +5,17 @@
 package greekmythology;
 
 public class User {
+    public static final String ROLE_ORACLE = "Oracle";
+    public static final String ROLE_MORTAL = "Mortal";
+
     private String username;
     private String password;
-    private String role;
+    private final String role;
 
     public User(String username, String password, String role) {
         setUsername(username);
         setPassword(password);
-        setRole(role);
+        this.role = normalizeRole(role);
     }
 
     public String getUsername() { return username; }
@@ -30,14 +33,21 @@ public class User {
         this.password = password;
     }
 
-    public void setRole(String role) {
-        this.role = requireValue(role, "Role");
-    }
-
     private static String requireValue(String value, String fieldName) {
         if (value == null || value.trim().isEmpty()) {
             throw new IllegalArgumentException(fieldName + " cannot be empty.");
         }
         return value.trim();
+    }
+
+    private static String normalizeRole(String role) {
+        String normalizedRole = requireValue(role, "Role");
+        if (ROLE_ORACLE.equalsIgnoreCase(normalizedRole)) {
+            return ROLE_ORACLE;
+        }
+        if (ROLE_MORTAL.equalsIgnoreCase(normalizedRole)) {
+            return ROLE_MORTAL;
+        }
+        throw new IllegalArgumentException("Role must be Oracle or Mortal.");
     }
 }
